@@ -18,21 +18,9 @@ app.disable("x-powered-by");
 app.use(helmet());
 const corsOptions = {
   origin(origin, callback) {
-    const isPortfolioSubdomain = (() => {
-      try {
-        const hostname = new URL(origin).hostname.toLowerCase();
-        return hostname.endsWith(".fullnesslabs.online") && hostname.split(".").length === 3;
-      } catch { return false; }
-    })();
-    const allowed = !origin || env.corsOrigins.includes(origin) || isPortfolioSubdomain;
-    if (env.nodeEnv === "development") {
-      // Log origin decisions only; never log request bodies, cookies, or headers.
-      console.info("CORS origin check", {
-        origin: origin ?? "<no origin>",
-        allowed,
-        reason: !origin ? "non-browser or same-origin request" : allowed ? "exact configured origin match" : "origin is not in the configured allowlist",
-      });
-    }
+    const allowed = !origin || env.corsOrigins.includes(origin);
+    // Log only rejected origins. Never log request bodies, cookies, or headers.
+    if (origin && !allowed) console.warn("CORS origin denied", { origin });
     if (allowed) return callback(null, true);
     return callback(new AppError(403, "CORS_ORIGIN_DENIED", "This website is not allowed to access the API."));
   },

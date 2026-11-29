@@ -26,18 +26,19 @@ const [{ app }, { authService }, { User }, { OtpChallenge }, { env }, tokens, { 
 
 const testUser = { id: "user-123", _id: "user-123", name: "Ari Example", email: "ari@example.test", role: "USER", avatar: "", emailVerified: true, isActive: true };
 
-test("CORS allows both local frontend origins with credentials and required preflight headers", async () => {
-  for (const origin of ["http://localhost:5173", "http://127.0.0.1:5173"]) {
-    const response = await request(app).options("/api/portfolios")
-      .set("Origin", origin)
-      .set("Access-Control-Request-Method", "POST")
-      .set("Access-Control-Request-Headers", "content-type,authorization");
-    assert.equal(response.status, 204);
-    assert.equal(response.headers["access-control-allow-origin"], origin);
-    assert.equal(response.headers["access-control-allow-credentials"], "true");
-    assert.match(response.headers["access-control-allow-methods"], /PATCH/);
-    assert.match(response.headers["access-control-allow-headers"], /Authorization/i);
-    assert.match(response.headers["access-control-allow-headers"], /Idempotency-Key/i);
+test("CORS allows approved origins on authentication preflights with credentials", async () => {
+  for (const origin of ["http://localhost:5173", "http://127.0.0.1:5173", "https://fullnesslabs.online"]) {
+    for (const path of ["/api/auth/login", "/api/auth/refresh", "/api/auth/logout"]) {
+      const response = await request(app).options(path)
+        .set("Origin", origin)
+        .set("Access-Control-Request-Method", "POST")
+        .set("Access-Control-Request-Headers", "content-type,authorization");
+      assert.equal(response.status, 204, `${path} preflight for ${origin}`);
+      assert.equal(response.headers["access-control-allow-origin"], origin);
+      assert.equal(response.headers["access-control-allow-credentials"], "true");
+      assert.match(response.headers["access-control-allow-methods"], /OPTIONS/);
+      assert.match(response.headers["access-control-allow-headers"], /Authorization/i);
+    }
   }
 });
 
@@ -47,6 +48,11 @@ test("CORS rejects an unconfigured origin without wildcard credentials", async (
     .set("Access-Control-Request-Method", "POST");
   assert.equal(response.status, 403);
   assert.equal(response.headers["access-control-allow-origin"], undefined);
+  const subdomain = await request(app).options("/api/auth/login")
+    .set("Origin", "https://anything.fullnesslabs.online")
+    .set("Access-Control-Request-Method", "POST");
+  assert.equal(subdomain.status, 403);
+  assert.equal(subdomain.headers["access-control-allow-origin"], undefined);
 });
 
 test("login creates a cookie session after password authentication", async (context) => {
@@ -54,11 +60,16 @@ test("login creates a cookie session after password authentication", async (cont
     assert.equal(input.email, "ari@example.test");
     return { accessToken: "access.jwt.value", refreshToken: "refresh.jwt.value", user: testUser };
   });
-  const response = await request(app).post("/api/auth/login").send({ email: "ARI@example.test", password: "correct horse" });
+  const response = await request(app).post("/api/auth/login").set("Origin", "http://localhost:5173").send({ email: "ARI@example.test", password: "correct horse" });
   assert.equal(response.status, 200);
+  assert.equal(response.headers["access-control-allow-origin"], "http://localhost:5173");
+  assert.equal(response.headers["access-control-allow-credentials"], "true");
   assert.equal(response.body.data.user.email, testUser.email);
   assert.equal(response.headers["set-cookie"].length, 2);
   assert.match(response.headers["set-cookie"][0], /HttpOnly/i);
+  assert.match(response.headers["set-cookie"][0], /SameSite=Lax/i);
+  assert.match(response.headers["set-cookie"][0], /Path=\/api(?:;|$)/i);
+  assert.match(response.headers["set-cookie"][1], /Path=\/api\/auth(?:;|$)/i);
   assert.equal(JSON.stringify(response.body).includes("accessToken"), false);
 });
 
@@ -100,11 +111,15 @@ test("refresh and logout endpoints rotate and clear cookie sessions", async (con
     assert.equal(token, "old-refresh-token");
     return { loggedOut: true };
   });
-  const refreshed = await request(app).post("/api/auth/refresh-token").set("Cookie", `${env.refreshCookieName}=old-refresh-token`);
+  const refreshed = await request(app).post("/api/auth/refresh-token").set("Origin", "http://localhost:5173").set("Cookie", `${env.refreshCookieName}=old-refresh-token`);
   assert.equal(refreshed.status, 200);
+  assert.equal(refreshed.headers["access-control-allow-origin"], "http://localhost:5173");
+  assert.equal(refreshed.headers["access-control-allow-credentials"], "true");
   assert.equal(refreshed.headers["set-cookie"].length, 2);
-  const loggedOut = await request(app).post("/api/auth/logout").set("Cookie", `${env.refreshCookieName}=old-refresh-token`);
+  const loggedOut = await request(app).post("/api/auth/logout").set("Origin", "http://localhost:5173").set("Cookie", `${env.refreshCookieName}=old-refresh-token`);
   assert.equal(loggedOut.status, 200);
+  assert.equal(loggedOut.headers["access-control-allow-origin"], "http://localhost:5173");
+  assert.equal(loggedOut.headers["access-control-allow-credentials"], "true");
   assert.equal(loggedOut.headers["set-cookie"].length, 2);
   assert.match(loggedOut.headers["set-cookie"][0], /Expires=Thu, 01 Jan 1970/i);
 });

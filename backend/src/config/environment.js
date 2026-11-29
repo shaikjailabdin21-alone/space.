@@ -88,7 +88,8 @@ if (!parsed.success) {
 const value = parsed.data;
 const configuredOrigins = value.CORS_ORIGINS.split(",").map((entry) => entry.trim()).filter(Boolean);
 const developmentOrigins = value.NODE_ENV === "development" ? ["http://localhost:5173", "http://127.0.0.1:5173"] : [];
-const allowedOrigins = [...new Set([value.FRONTEND_URL, ...configuredOrigins, ...developmentOrigins].map((origin) => new URL(origin).origin))];
+const productionOrigins = ["https://fullnesslabs.online"];
+const allowedOrigins = [...new Set([value.FRONTEND_URL, ...configuredOrigins, ...developmentOrigins, ...productionOrigins].map((origin) => new URL(origin).origin))];
 
 export const env = Object.freeze({
   nodeEnv: value.NODE_ENV,

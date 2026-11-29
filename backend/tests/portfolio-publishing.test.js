@@ -19,7 +19,7 @@ test("portfolio creation stores the selected template registry ID", async (conte
   assert.equal(created.template, "data-scientist");
   assert.equal(response.body.data.portfolio.templateId, "data-scientist");
   assert.equal(response.body.data.portfolio.status, "PUBLISHED");
-  assert.match(response.body.data.portfolio.publicUrl, /^https:\/\/.+\.fulnesslabs\.online$/);
+  assert.match(response.body.data.portfolio.publicUrl, /^https:\/\/.+\.fullnesslabs\.online$/);
 });
 
 test("publish-on-create is a single insert and retries reuse the idempotency key", async (context) => {
@@ -56,7 +56,7 @@ test("owned portfolio save can persist content and publish status in one databas
   await portfolioController.update({ params: { id: String(id) }, authUser: { id: "owner-1" }, body: { title: "Ari Portfolio", templateId: "creative", content: { personal: { name: "Ari" } }, design: {}, status: "PUBLISHED" } }, response);
   assert.equal(update[1].$set.status, "PUBLISHED");
   assert.equal(update[1].$set.templateId, "creative");
-  assert.match(update[1].$set.publicUrl, /^https:\/\/.+\.fulnesslabs\.online$/);
+  assert.match(update[1].$set.publicUrl, /^https:\/\/.+\.fullnesslabs\.online$/);
 });
 
 test("publishing assigns a URL-safe unique slug and public subdomain URL", async (context) => {
