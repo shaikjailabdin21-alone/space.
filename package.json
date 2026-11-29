@@ -1,0 +1,14 @@
+{
+  "name": "fulnesslabs-portfolio-ai",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": ["frontend", "backend"],
+  "scripts": {
+    "dev": "concurrently -k -n frontend,backend -c blue,magenta \"npm:dev --workspace=@fulnesslabs/frontend\" \"npm:dev --workspace=@fulnesslabs/backend\"",
+    "build": "npm run build --workspace=@fulnesslabs/frontend",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspace=@fulnesslabs/backend"
+  },
+  "devDependencies": { "concurrently": "^9.2.1" },
+  "engines": { "node": ">=22.0.0" }
+}
