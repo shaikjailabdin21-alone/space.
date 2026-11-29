@@ -3,7 +3,7 @@ import { mock, test } from "node:test";
 import request from "supertest";
 
 process.env.NODE_ENV = "test";
-process.env.CORS_ORIGINS = "http://localhost:5173, http://127.0.0.1:5173";
+process.env.CORS_ORIGINS = "http://localhost:5173, http://127.0.0.1:5173, http://10.168.60.15:5173, https://fullnesslabs.online";
 process.env.JWT_ACCESS_SECRET = "test-access-secret-not-used-outside-tests-0001";
 process.env.JWT_REFRESH_SECRET = "test-refresh-secret-not-used-outside-tests-0002";
 process.env.OTP_HASH_SECRET = "test-otp-hmac-secret-not-used-outside-tests-0003";
@@ -27,7 +27,7 @@ const [{ app }, { authService }, { User }, { OtpChallenge }, { env }, tokens, { 
 const testUser = { id: "user-123", _id: "user-123", name: "Ari Example", email: "ari@example.test", role: "USER", avatar: "", emailVerified: true, isActive: true };
 
 test("CORS allows approved origins on authentication preflights with credentials", async () => {
-  for (const origin of ["http://localhost:5173", "http://127.0.0.1:5173", "https://fullnesslabs.online"]) {
+  for (const origin of ["http://localhost:5173", "http://127.0.0.1:5173", "http://10.168.60.15:5173", "https://fullnesslabs.online"]) {
     for (const path of ["/api/auth/login", "/api/auth/refresh", "/api/auth/logout"]) {
       const response = await request(app).options(path)
         .set("Origin", origin)
@@ -40,6 +40,12 @@ test("CORS allows approved origins on authentication preflights with credentials
       assert.match(response.headers["access-control-allow-headers"], /Authorization/i);
     }
   }
+});
+
+test("requests without an Origin header are allowed for non-browser clients", async () => {
+  const response = await request(app).get("/api/health");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers["access-control-allow-origin"], undefined);
 });
 
 test("CORS rejects an unconfigured origin without wildcard credentials", async () => {

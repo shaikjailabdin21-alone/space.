@@ -1,4 +1,3 @@
-import cors from "cors";
 import cookieParser from "cookie-parser";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
@@ -11,30 +10,17 @@ import { portfolioRoutes } from "./routes/portfolio.routes.js";
 import { analyticsController } from "./controllers/analytics.controller.js";
 import { requireAuth } from "./middleware/auth.middleware.js";
 import { AppError } from "./utils/app-error.js";
+import { corsMiddleware } from "./config/cors.js";
 
 export const app = express();
 
 app.disable("x-powered-by");
+// CORS handles OPTIONS before body parsing, rate limits, authentication, and routes.
+app.use(corsMiddleware);
 app.use(helmet());
-const corsOptions = {
-  origin(origin, callback) {
-    const allowed = !origin || env.corsOrigins.includes(origin);
-    // Log only rejected origins. Never log request bodies, cookies, or headers.
-    if (origin && !allowed) console.warn("CORS origin denied", { origin });
-    if (allowed) return callback(null, true);
-    return callback(new AppError(403, "CORS_ORIGIN_DENIED", "This website is not allowed to access the API."));
-  },
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"],
-  optionsSuccessStatus: 204,
-  maxAge: 600,
-};
-// The cors middleware responds to OPTIONS preflights before parsers, auth, or routes.
-app.use(cors(corsOptions));
-app.use(cookieParser());
 app.use(express.json({ limit: "1mb" }));
-app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: "draft-8", legacyHeaders: false }));
+app.use(cookieParser());
+app.use("/api", rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: "draft-8", legacyHeaders: false, skip: (request) => request.method === "OPTIONS" }));
 
 app.get("/api/health", (_request, response) => {
   const database = mongoose.connection.readyState === 1 ? "connected" : env.mongoUri ? "disconnected" : "not_configured";

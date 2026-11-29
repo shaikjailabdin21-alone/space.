@@ -6,7 +6,17 @@ The frontend is a Vite-built React single page app, not Next.js. It must be depl
 
 ## Production configuration
 
-Configure the frontend build variable `VITE_API_URL` as the absolute API URL ending in `/api` (for example, `https://api.example.com/api`). Configure the backend with `NODE_ENV=production`, `PORT`, `FRONTEND_URL=https://fullnesslabs.online`, `CORS_ORIGINS` for any other app origins, `MONGODB_URI`, the three distinct 32+ character JWT/OTP secrets, SMTP settings, `COOKIE_SECURE=true`, and `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`. Keep secrets in the hosting provider's secret store and out of frontend variables. `PUBLIC_PORTFOLIO_DOMAIN` defaults to `fullnesslabs.online`; set it only if the public domain changes. Ensure Mongoose indexes are applied, including the sparse unique portfolio idempotency-key index.
+Set the frontend hosting build variable `VITE_API_URL` to the actual deployed API HTTPS URL ending in `/api`. Production builds fail at startup if this is missing; localhost is only a development default.
+
+Set these backend hosting variables:
+
+- `NODE_ENV=production` and the platform-provided `PORT` (the app defaults to 4000 when running locally).
+- `FRONTEND_URL` to the actual deployed frontend origin, with no path.
+- `CORS_ORIGINS` to any additional exact browser origins that call the API, comma-separated. Keep `https://fullnesslabs.online` here if it remains an active frontend origin. Origins are matched exactly; no wildcard is used with credentialed cookies.
+- `MONGODB_URI`, three distinct secrets of at least 32 characters (`JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `OTP_HASH_SECRET`), SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`), and `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
+- `COOKIE_SECURE=true`. Keep `COOKIE_SAME_SITE=lax` for same-site deployments. Set `COOKIE_SAME_SITE=none` only when the actual frontend and API are cross-site and the browser needs cross-site cookies; `none` requires Secure cookies. Leave `COOKIE_DOMAIN` empty unless sharing cookies across subdomains is required.
+
+Use the hosting provider's environment/secret settings; do not put backend secrets in frontend variables or commit `.env` files. No Render, Netlify, or other provider-specific environment file is present in this repository. `PUBLIC_PORTFOLIO_DOMAIN` defaults to `fullnesslabs.online`; set it only if the public domain changes. Ensure Mongoose indexes are applied, including the sparse unique portfolio idempotency-key index.
 
 Uploads go directly from the browser to Cloudinary. The builder accepts supported images up to 10 MB and PDFs up to 15 MB for resume/certificate fields. Cloudinary stores the original; public pages request automatic format/quality and responsive-width delivery transformations.
 
@@ -16,7 +26,7 @@ The frontend deployment must accept `*.fullnesslabs.online` and serve the same S
 
 At the DNS provider, point `fullnesslabs.online` to the frontend host using that host's documented apex record, and create a wildcard record `*` pointing to the same frontend deployment (normally a CNAME to the site's assigned hostname, or the A/ALIAS record the host specifies). Enable a wildcard custom domain and wildcard HTTPS certificate at the frontend host. Do not point the wildcard record at the API. Provider-specific target values cannot be determined from this repository; use the assigned target shown in the hosting dashboard.
 
-If the API uses a separate hostname, configure its HTTPS endpoint in `VITE_API_URL`; API CORS permits exact configured app origins plus one-level `*.fullnesslabs.online` portfolio origins. The API itself does not need to serve the wildcard hosts.
+If the API uses a separate hostname, configure its HTTPS endpoint in `VITE_API_URL`. CORS permits only the exact `FRONTEND_URL` and `CORS_ORIGINS` values. Git hosting domains do not belong in CORS unless a browser frontend hosted on that origin calls the API.
 
 ## Release checks
 

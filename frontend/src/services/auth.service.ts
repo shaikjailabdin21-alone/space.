@@ -4,8 +4,11 @@ import type { ApiErrorBody, AuthUser } from "@/types/auth.types";
 type RetryConfig = InternalAxiosRequestConfig & { _authRetried?: boolean };
 type ApiResponse<T> = { data: T; message?: string };
 
+const apiBaseUrl = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:4000/api" : undefined);
+if (!apiBaseUrl) throw new Error("VITE_API_URL must be set to the deployed API URL when building for production.");
+
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:4000/api",
+  baseURL: apiBaseUrl,
   withCredentials: true,
   timeout: 30_000,
   headers: { "Content-Type": "application/json" },
